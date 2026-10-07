@@ -34,7 +34,7 @@ Diff:
   -- `--silent` strips the stats footer so stdout is just the model's reply.
   -- `--no-color` avoids ANSI escapes leaking into the commit message.
   local cmd = string.format(
-    "copilot -p %s --allow-all-tools --silent --no-color",
+    "copilot --model claude-opus-5.5 -p %s --allow-all-tools --silent --no-color",
     vim.fn.shellescape(full_prompt)
   )
   local msg = vim.fn.system(cmd)
