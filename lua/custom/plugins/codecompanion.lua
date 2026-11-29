@@ -8,25 +8,30 @@ return {
     "stevearc/dressing.nvim" -- Optional: for UI enhancements
   },
   opts = {
+    -- Adapters must be at the top level; codecompanion ignores them inside `interactions`.
+    adapters = {
+      http = {
+        gemini = function()
+          return require("codecompanion.adapters").extend("gemini", {
+            env = {
+              api_key = os.getenv("GEMINI_API_KEY") or "",
+            },
+          })
+        end,
+      },
+    },
     interactions = {
-      adapters = {
-        http = {
-           gemini = function()
-               return require("codecompanion.adapters").extend("gemini", {
-                 env = {
-                   api_key = os.getenv("GEMINI_API_KEY") or "",
-                 }, 
-               })
-           end,
+      chat = {
+        adapter = {
+          name = "copilot",
+          model = "claude-opus-4.8",
         },
       },
-      chat = {
-        adapter = "copilot",
-        model = "claude-opus-4.8",
-      },
       inline = {
-        adapter = "copilot",
-        model = "claude-opus-4.8",
+        adapter = {
+          name = "copilot",
+          model = "claude-opus-4.8",
+        },
       },
       cli = {
         agent = "claude_code",
