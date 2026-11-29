@@ -134,7 +134,10 @@ vim.o.autoindent = true
 vim.o.cinoptions = ':0'
 
 -- Determine the 'fileencoding' of a file being opened.
-vim.o.fileencodings = 'utf-8,cp949,cp932,euc-kr,shift-jis,big5,ucs-2le,latin'
+-- Tried in order; the first that decodes without error wins. cp949 accepts
+-- almost any byte sequence (and is a superset of euc-kr), so nothing placed
+-- after it except latin1 could ever be selected.
+vim.o.fileencodings = 'ucs-bom,utf-8,cp949,latin1'
 
 -- Represent data in memory
 vim.o.encoding = 'utf-8'
@@ -908,7 +911,7 @@ require('lazy').setup({
     vim.api.nvim_create_user_command('Format', function(args)
       local range = nil
       if args.count ~= -1 then
-        local end_line = vim.api.nvim_buf_gt_lines(0, args.line2 - 1, args.line2, true)[1]
+        local end_line = vim.api.nvim_buf_get_lines(0, args.line2 - 1, args.line2, true)[1]
         range = {
           start = { args.line1, 0 },
           ['end'] = { args.line2, end_line:len() },

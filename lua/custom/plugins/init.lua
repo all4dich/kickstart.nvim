@@ -59,6 +59,9 @@ return {
     dependencies = { 'inkarkat/vim-ingo-library' },
     init = function()
       vim.cmd 'let g:mwDefaultHighlightingPalette = "maximum"'
+      -- <leader>m belongs to interestingwords.nvim. Mapping <Plug>MarkSet here,
+      -- before vim-mark loads, stops it from claiming its default <leader>m.
+      vim.keymap.set({ 'n', 'x' }, '<leader>w', '<Plug>MarkSet', { desc = 'Mark [w]ord (vim-mark)' })
     end,
   },
   {

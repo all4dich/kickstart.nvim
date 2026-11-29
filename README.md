@@ -23,7 +23,7 @@ on top of the original kickstart, I added my own setting.
     session is restored
 
 * LSP support that provides:
-  - Jump-to-definition, find-references and more powered by Telescope.  
+  - Jump-to-definition, find-references and more powered by Snacks.picker.  
   - Static analysis
     ![diagnostic_hover](./.img/diagnostic_hover.png)
   - Auto completion
@@ -172,7 +172,7 @@ sudo apt install ninja-build gettext cmake unzip curl build-essential
 cd ~/.local/src
 git clone https://github.com/neovim/neovim
 cd neovim
-git checkout tags/v0.11.3
+git checkout tags/v0.12.6
 make distclean <- if necessary
 make deps <- if necessary
 make CMAKE_EXTRA_FLAGS="-DCMAKE_INSTALL_PREFIX=${HOME}/.local" CMAKE_BUILD_TYPE=Release
@@ -208,18 +208,24 @@ You can select a LSP that you want to install by pressing `i`. If you encounter
 an error, read the error message. You might need to install some dependent
 packages such as *python3.10-venv*, etc. 
 
-After installing the LSP, you need to specify the LSP name in init.lua as follows:
+After installing the LSP, you need to specify the LSP name in the `mason`
+table of `servers` in init.lua as follows:
 
 ```lua
 local servers = {
-  clangd = {
-    'clangd',
-    '--clang-tidy',
+  mason = {
+    clangd = {},
+    pylsp = {},
+    lua_ls = {},
+    -- To override a server's defaults, set fields such as `cmd` or `settings`:
+    -- clangd = { cmd = { 'clangd', '--background-index' } },
   },
-  pylsp = { },
-  lua_ls = { }',
+  -- Servers installed outside Mason go here.
+  others = {},
 }
 ```
+
+clang-tidy diagnostics come from nvim-lint, not from a clangd flag.
 > [!Note]
 > As for C or C++, you need to create 
 > `compile_commands.json`. `compile_commands.json` can be created by *bear*.
@@ -235,7 +241,7 @@ local servers = {
 
 * `F2`: Save the current file
 
-* `F3`: Toggle tagbar, source code browser on the left side
+* `F3`: Toggle tagbar, source code browser on the right side
 
 * `Esc`: Clear all marks
 
@@ -243,9 +249,13 @@ local servers = {
 
 * `alt+h`, `alt+l`, `alt+k`, `alt+j`:  Move between nvim panes
 
-* `alt+c`: Save and close the current buffer.
+* `alt+c`: Close the current buffer (asks whether to save if it has unsaved changes).
 
-* `<leader>m`: Mark the keyword under the cursor. See more mappings [here](https://github.com/inkarkat/vim-mark?tab=readme-ov-file#usage)
+* `<leader>w`: Mark the keyword under the cursor with vim-mark. See more mappings [here](https://github.com/inkarkat/vim-mark?tab=readme-ov-file#usage)
+
+* `<leader>m`, `<leader>M`: Search / stop searching the word under the cursor with
+  [interestingwords.nvim](https://github.com/Mr-LLLLL/interestingwords.nvim).
+  `<leader>k`, `<leader>K`: Color / uncolor it.
 * `K`: Shows a function prototype in a pop up.
 
   ![hover](./.img/hover.png)
@@ -262,7 +272,7 @@ You can find the intuitive mappings [here](https://github.com/tmux-plugins/tmux-
 
 ## Persisted Usage for Session Management
 
-Add the root of your source directory to `allowed_dir`:
+Add the root of your source directory to `allowed_dirs`:
 ```lua
  'olimorris/persisted.nvim',
  ...
@@ -323,9 +333,9 @@ searching, refer to the following keymaps:
 | `<leader>sp` | Search Project |
 | `<leader>ss` | Search Select Picker |
 | `<leader>sw` | Searches for the string under your cursor or selection in your current working directory |
-| `gra` | Excute a code action |
+| `gra` | Execute a code action |
 | `grc` | Lists LSP incoming calls for word under the cursor |
-| `grd` | Goto the definition of the type of the word under the cursor |
+| `grd` | Goto the definition of the word under the cursor |
 | `grD` | Goto the declaration, e.g., in C this would take you to the header |
 | `gri` | Jump to the implementation of the word under your cursor |
 | `grn` | Rename the variable under your cursor
@@ -333,8 +343,9 @@ searching, refer to the following keymaps:
 | `grr` | Find references for the word under your cursor |
 | `grt` | Jump to the type of the word under your cursor |
 
-FYI, the keymaps starting with `g` are default mappings introduced starting neovim
-v0.11.0.
+FYI, `grn`, `gra`, `grr`, `gri` and `gO` are Neovim default mappings since
+v0.11.0, and `grt` since v0.12.0. This config points most of them at
+Snacks.picker. `grd`, `grD` and `grc` are added by this config.
 
 For the file browser mappings, see [here](https://github.com/nvim-telescope/telescope-file-browser.nvim?tab=readme-ov-file#mappings). 
 Note that `goto_parent_dir` is mapped to `u` due to the conflict between

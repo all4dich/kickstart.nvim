@@ -2,7 +2,7 @@ return  {
  "David-Kunz/gen.nvim",
   config = function()
     require('gen').setup({
-      model = "gemini-1.5-flash",
+      model = "gemini-2.5-flash",
       display_mode = "float",
       show_prompt = false,
       show_model = false,
@@ -29,12 +29,23 @@ return  {
           }
         })
         
-        local url = "https://generativelanguage.googleapis.com/v1beta/models/" .. options.model .. ":generateContent?key=" .. api_key
-        
-        return "curl -s -X POST '" .. url .. "' " ..
-               "-H 'Content-Type: application/json' " ..
-               "-d '" .. body .. "' | " ..
-               "jq -r '.candidates[0].content.parts[0].text' 2>/dev/null"
+        -- Body and headers go through files (in nvim's private temp dir) so the
+        -- prompt never needs shell quoting and the key stays out of argv/URLs.
+        local body_file = vim.fn.tempname()
+        local header_file = vim.fn.tempname()
+        vim.fn.writefile({ body }, body_file)
+        vim.fn.writefile({ "Content-Type: application/json", "x-goog-api-key: " .. api_key }, header_file)
+
+        local url = "https://generativelanguage.googleapis.com/v1beta/models/" .. options.model .. ":generateContent"
+
+        -- gen.nvim parses each output line as JSON and reads its `response` field.
+        local jq_filter = '{response: (.candidates[0].content.parts[0].text // ("ERROR: " + (.error.message // "no text in response")))}'
+
+        return "curl -s -X POST " .. vim.fn.shellescape(url) ..
+               " -H @" .. vim.fn.shellescape(header_file) ..
+               " -d @" .. vim.fn.shellescape(body_file) ..
+               " | jq -c " .. vim.fn.shellescape(jq_filter) ..
+               "; rm -f " .. vim.fn.shellescape(body_file) .. " " .. vim.fn.shellescape(header_file)
       end,
     })
 
