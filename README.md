@@ -163,6 +163,18 @@ is running in the following environments:
 > `fd` or `fdfind` in Ubuntu is too old. You'd better copy the prebuilt fd
 > from [here](https://github.com/sharkdp/fd/releases) to ${HOME}/.local/bin
 
+5. Install the tree-sitter CLI (0.26.1 or later), which nvim-treesitter uses
+   to build parsers. Don't install it via npm.
+
+   ```bash
+   brew install tree-sitter-cli
+   ```
+
+> [!Note]
+> Ubuntu's `tree-sitter-cli` package may be older than 0.26.1. If so, copy the
+> prebuilt binary from [here](https://github.com/tree-sitter/tree-sitter/releases)
+> to ${HOME}/.local/bin.
+
 
 
 ## Installing Neovim
