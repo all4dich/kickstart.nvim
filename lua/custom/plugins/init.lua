@@ -254,7 +254,6 @@ return {
       ---@diagnostic disable-next-line: undefined-field
       { '<leader>sT', function () Snacks.picker.todo_comments({ keywords = { 'TODO', 'FIX', 'FIXME' } }) end, desc = '[S]earch [T]odo/Fix/Fixme' },
       -- Git (Spacemacs-style)
-      { '<leader>g0l', function() Snacks.picker.git_log { confirm = show_commit } end, desc = '[G]it repo [L]og' },
       { '<leader>gfl', function() Snacks.picker.git_log_file { confirm = show_commit } end, desc = '[G]it [F]ile [L]og' },
       { '<leader>gB', function() Snacks.picker.git_branches() end, desc = '[G]it [B]ranches' },
       { '<leader>gz', function() Snacks.picker.git_stash() end, desc = '[G]it stash list' },
@@ -320,13 +319,51 @@ return {
     'tpope/vim-fugitive',
     lazy = false, -- keep :Git available for lua/config/git-commit.lua
     keys = {
-      { '<leader>gs', '<Cmd>Git<CR>', desc = '[G]it [S]tatus' },
       { '<leader>gb', '<Cmd>Git blame<CR>', desc = '[G]it [B]lame' },
       { '<leader>gfd', '<Cmd>Gvdiffsplit<CR>', desc = '[G]it [F]ile [D]iff' },
       { '<leader>gS', '<Cmd>Git add -- %<CR>', desc = '[G]it [S]tage file' },
       { '<leader>gU', '<Cmd>Git reset -q -- %<CR>', desc = '[G]it [U]nstage file' },
-      { '<leader>gF', '<Cmd>Git pull<CR>', desc = '[G]it pull' },
-      { '<leader>gP', '<Cmd>Git push<CR>', desc = '[G]it [P]ush' },
     },
+  },
+  { -- Magit-like status and log; fugitive above stays for file-level commands
+    'NeogitOrg/neogit',
+    dependencies = {
+      'sindrets/diffview.nvim',
+      'folke/snacks.nvim',
+    },
+    cmd = 'Neogit',
+    keys = {
+      { '<leader>gs', '<Cmd>Neogit<CR>', desc = '[G]it [S]tatus (Neogit)' },
+      { '<leader>g0l', '<Cmd>Neogit log<CR>', desc = '[G]it repo [L]og menu (Neogit)' },
+      { '<leader>gF', '<Cmd>Neogit pull<CR>', desc = '[G]it pull menu' },
+      { '<leader>gP', '<Cmd>Neogit push<CR>', desc = '[G]it [P]ush menu' },
+    },
+    opts = {
+      integrations = { diffview = true, snacks = true },
+      builders = {
+        -- Add the commands from lua/config/git-commit.lua and git-claude.lua to the commit menu (`c`).
+        -- They are scheduled so that the menu closes before they run.
+        NeogitCommitPopup = function(builder)
+          builder
+            :new_action_group('AI message (Copilot)')
+            :action('m', 'Generate and review', vim.schedule_wrap(function() vim.cmd 'GitCommit' end))
+            :action('M', 'Generate and commit', vim.schedule_wrap(function() vim.cmd 'GitCommitNow' end))
+            :new_action_group('AI message (Claude)')
+            :action('g', 'Generate and review', vim.schedule_wrap(function() vim.cmd 'ClaudeCommit' end))
+            :action('G', 'Generate and commit', vim.schedule_wrap(function() vim.cmd 'ClaudeCommitNow' end))
+        end,
+      },
+    },
+    config = function(_, opts)
+      require('neogit').setup(opts)
+      -- Neogit doesn't notice commits made through fugitive, so refresh its status.
+      vim.api.nvim_create_autocmd('User', {
+        pattern = 'FugitiveChanged',
+        group = vim.api.nvim_create_augroup('NeogitFugitiveRefresh', {}),
+        callback = vim.schedule_wrap(function()
+          require('neogit').dispatch_refresh()
+        end),
+      })
+    end,
   },
 }

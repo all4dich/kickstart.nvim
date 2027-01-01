@@ -421,7 +421,7 @@ require('lazy').setup({
         { '<leader>h', icon = '󰊢', group = 'Git [H]unk', mode = { 'n', 'v' } },
         { '<leader>d', icon = '󰊢', group = '[D]iffview', mode = { 'n', 'v' } },
         { '<leader>g', icon = '󰊢', group = '[G]it', mode = { 'n', 'v' } },
-        { '<leader>g0', icon = '󰊢', group = 'Repo log' },
+        { '<leader>g0', icon = '󰊢', group = 'Repo log (Neogit)' },
         { '<leader>gf', icon = '󰊢', group = '[F]ile' },
         { '<leader>gl', icon = '󰊢', group = '[L]inks', mode = { 'n', 'v' } },
         { 'gr', icon = '󱁽', group = 'LSP: ', mode = { 'n' } },
@@ -1273,6 +1273,7 @@ vim.keymap.set('n', '<C-b>p', ':bprevious<CR>', { desc = 'Previous Buffer' })
 
 --- Custom ---
 require("config.git-commit")
+require("config.git-claude") -- uses git-commit.lua
 -- vim.g.tagbar_ctags_bin = '/Users/sunjoo/.local/bin/ctags'  -- adjust to your path
 -- vim.g.tagbar_ctags_bin = vim.env.HOME .. '/.local/bin/ctags'
 vim.g.tagbar_ctags_bin = vim.fn.expand('$HOME/.local/bin/ctags')
