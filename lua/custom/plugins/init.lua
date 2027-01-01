@@ -3,6 +3,27 @@
 --
 -- See the kickstart.nvim README for more information
 
+-- Open the commit selected in a git log picker in Diffview. The picker's default
+-- action checks the commit out, which would leave HEAD detached.
+local function show_commit(picker, item)
+  picker:close()
+  if item and item.commit then
+    vim.cmd('DiffviewOpen ' .. item.commit .. '^!')
+  end
+end
+
+-- Copy a link to the current line or selection instead of opening it.
+local function copy_git_link(what)
+  Snacks.gitbrowse {
+    what = what,
+    notify = false,
+    open = function(url)
+      vim.fn.setreg('+', url)
+      vim.notify('Copied ' .. url)
+    end,
+  }
+end
+
 return {
   {
     'nvzone/showkeys',
@@ -88,6 +109,9 @@ return {
       { '<leader>df', '<Cmd>DiffviewFileHistory %<CR>', desc = '[D]iffview [F]ile History' },
       { '<leader>dF', '<Cmd>DiffviewFileHistory<CR>', desc = '[D]iffview [F]iles History' },
       { '<leader>dc', '<Cmd>DiffviewClose<CR>', desc = '[D]iffview [C]lose' },
+      -- Spacemacs-style aliases
+      { '<leader>gr', '<Cmd>DiffviewOpen<CR>', desc = '[G]it [R]esolve conflicts (Diffview)' },
+      { '<leader>gt', '<Cmd>DiffviewFileHistory %<CR>', desc = '[G]it [T]ime machine (file history)' },
     },
     opts = {
       view = {
@@ -229,6 +253,17 @@ return {
       { '<leader>st', function() Snacks.picker.todo_comments() end, desc = '[S]earch [T]odo' },
       ---@diagnostic disable-next-line: undefined-field
       { '<leader>sT', function () Snacks.picker.todo_comments({ keywords = { 'TODO', 'FIX', 'FIXME' } }) end, desc = '[S]earch [T]odo/Fix/Fixme' },
+      -- Git (Spacemacs-style)
+      { '<leader>g0l', function() Snacks.picker.git_log { confirm = show_commit } end, desc = '[G]it repo [L]og' },
+      { '<leader>gfl', function() Snacks.picker.git_log_file { confirm = show_commit } end, desc = '[G]it [F]ile [L]og' },
+      { '<leader>gB', function() Snacks.picker.git_branches() end, desc = '[G]it [B]ranches' },
+      { '<leader>gz', function() Snacks.picker.git_stash() end, desc = '[G]it stash list' },
+      { '<leader>gp', function() Snacks.picker.gh_pr() end, desc = '[G]itHub [P]ull requests' },
+      { '<leader>gi', function() Snacks.picker.gh_issue() end, desc = '[G]itHub [I]ssues' },
+      { '<leader>gll', function() Snacks.gitbrowse { what = 'file' } end, desc = '[G]it [L]ink: open', mode = { 'n', 'x' } },
+      { '<leader>glL', function() copy_git_link 'file' end, desc = '[G]it [L]ink: copy', mode = { 'n', 'x' } },
+      { '<leader>glp', function() Snacks.gitbrowse { what = 'permalink' } end, desc = '[G]it [P]ermalink: open', mode = { 'n', 'x' } },
+      { '<leader>glP', function() copy_git_link 'permalink' end, desc = '[G]it [P]ermalink: copy', mode = { 'n', 'x' } },
       -- stylua: ignore end
     },
   },
@@ -283,5 +318,15 @@ return {
   },
   {
     'tpope/vim-fugitive',
+    lazy = false, -- keep :Git available for lua/config/git-commit.lua
+    keys = {
+      { '<leader>gs', '<Cmd>Git<CR>', desc = '[G]it [S]tatus' },
+      { '<leader>gb', '<Cmd>Git blame<CR>', desc = '[G]it [B]lame' },
+      { '<leader>gfd', '<Cmd>Gvdiffsplit<CR>', desc = '[G]it [F]ile [D]iff' },
+      { '<leader>gS', '<Cmd>Git add -- %<CR>', desc = '[G]it [S]tage file' },
+      { '<leader>gU', '<Cmd>Git reset -q -- %<CR>', desc = '[G]it [U]nstage file' },
+      { '<leader>gF', '<Cmd>Git pull<CR>', desc = '[G]it pull' },
+      { '<leader>gP', '<Cmd>Git push<CR>', desc = '[G]it [P]ush' },
+    },
   },
 }

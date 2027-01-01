@@ -322,6 +322,29 @@ mappings.
 
 
 
+## Git Usage
+
+These keys follow the Spacemacs `SPC g` layout where it has an equivalent.
+
+| Key | Action |
+|-----|--------|
+| `<leader>gs` | Git status ([fugitive](https://github.com/tpope/vim-fugitive)); press `g?` inside for its mappings |
+| `<leader>gb` | Blame the whole file |
+| `<leader>gS` / `<leader>gU` | Stage / unstage the current file |
+| `<leader>gfd` | Diff the current file against the index |
+| `<leader>gfl` / `<leader>g0l` | File log / repo log; `<Enter>` shows the commit in Diffview |
+| `<leader>gt` | File history in Diffview |
+| `<leader>gr` | Resolve merge conflicts in Diffview |
+| `<leader>gB` | Branches; `<Enter>` checks out |
+| `<leader>gz` | Stashes; `<Enter>` applies |
+| `<leader>gF` / `<leader>gP` | Pull / push |
+| `<leader>gp` / `<leader>gi` | GitHub pull requests / issues (needs the [`gh`](https://cli.github.com/) CLI, signed in) |
+| `<leader>gll` / `<leader>glL` | Open / copy a link to the current line or selection |
+| `<leader>glp` / `<leader>glP` | Open / copy a permalink |
+| `<leader>gm` / `<leader>gM` | AI commit message: review first / commit immediately |
+
+
+
 ## Comment Usage
 This helps you write comments. See all mappings [here](https://github.com/numToStr/Comment.nvim?tab=readme-ov-file#-usage).
 
