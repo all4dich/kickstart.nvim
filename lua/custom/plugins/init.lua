@@ -255,6 +255,7 @@ return {
       { '<leader>sT', function () Snacks.picker.todo_comments({ keywords = { 'TODO', 'FIX', 'FIXME' } }) end, desc = '[S]earch [T]odo/Fix/Fixme' },
       -- Git (Spacemacs-style)
       { '<leader>gfl', function() Snacks.picker.git_log_file { confirm = show_commit } end, desc = '[G]it [F]ile [L]og' },
+      { '<leader>g0l', function() Snacks.picker.git_log { confirm = show_commit } end, desc = '[G]it repo [L]og' },
       { '<leader>gB', function() Snacks.picker.git_branches() end, desc = '[G]it [B]ranches' },
       { '<leader>gz', function() Snacks.picker.git_stash() end, desc = '[G]it stash list' },
       { '<leader>gp', function() Snacks.picker.gh_pr() end, desc = '[G]itHub [P]ull requests' },
@@ -334,7 +335,11 @@ return {
     cmd = 'Neogit',
     keys = {
       { '<leader>gs', '<Cmd>Neogit<CR>', desc = '[G]it [S]tatus (Neogit)' },
-      { '<leader>g0l', '<Cmd>Neogit log<CR>', desc = '[G]it repo [L]og menu (Neogit)' },
+      { -- Same options as the log menu (`l` in the status), which also has the log of all branches
+        '<leader>g0L',
+        function() require('neogit').action('log', 'log_current', { '--graph', '--decorate', '--max-count=256' })() end,
+        desc = '[G]it branch [L]og (Neogit)',
+      },
       { '<leader>gF', '<Cmd>Neogit pull<CR>', desc = '[G]it pull menu' },
       { '<leader>gP', '<Cmd>Neogit push<CR>', desc = '[G]it [P]ush menu' },
     },
@@ -356,6 +361,7 @@ return {
     },
     config = function(_, opts)
       require('neogit').setup(opts)
+      require 'config.neogit-log' -- refresh the log view
       -- Neogit doesn't notice commits made through fugitive, so refresh its status.
       vim.api.nvim_create_autocmd('User', {
         pattern = 'FugitiveChanged',

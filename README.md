@@ -329,7 +329,8 @@ These keys follow the Spacemacs `SPC g` layout where it has an equivalent.
 | Key | Action |
 |-----|--------|
 | `<leader>gs` | Git status ([Neogit](https://github.com/NeogitOrg/neogit)); press `?` inside for its menus |
-| `<leader>g0l` | Repo log menu (Neogit): `l` for the current branch, `b` for all branches |
+| `<leader>g0l` | Repo log, searchable; `<Enter>` shows the commit in Diffview |
+| `<leader>g0L` | Log of the current branch (Neogit); for all branches, `<leader>gs` then `l` `b` |
 | `<leader>gb` | Blame the whole file |
 | `<leader>gS` / `<leader>gU` | Stage / unstage the current file |
 | `<leader>gfd` | Diff the current file against the index |
@@ -347,6 +348,7 @@ These keys follow the Spacemacs `SPC g` layout where it has an equivalent.
 
 In the Neogit log, these keys open a menu that acts on the commit under the cursor:
 `r` rebase, `m` merge, `A` cherry-pick, `v` revert, `X` reset, `b` branch, `t` tag.
+The log refreshes itself after changes made in Neogit; `<C-r>` refreshes it by hand.
 In the Neogit status, `c` then `m` writes an AI message for the staged changes and lets you
 review it; `c` then `M` commits with it immediately. `g` and `G` do the same with Claude.
 In an open commit message buffer, `<leader>gm` (normal mode) replaces the message with an AI one

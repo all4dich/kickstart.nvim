@@ -421,7 +421,7 @@ require('lazy').setup({
         { '<leader>h', icon = '󰊢', group = 'Git [H]unk', mode = { 'n', 'v' } },
         { '<leader>d', icon = '󰊢', group = '[D]iffview', mode = { 'n', 'v' } },
         { '<leader>g', icon = '󰊢', group = '[G]it', mode = { 'n', 'v' } },
-        { '<leader>g0', icon = '󰊢', group = 'Repo log (Neogit)' },
+        { '<leader>g0', icon = '󰊢', group = 'Repo log' },
         { '<leader>gf', icon = '󰊢', group = '[F]ile' },
         { '<leader>gl', icon = '󰊢', group = '[L]inks', mode = { 'n', 'v' } },
         { 'gr', icon = '󱁽', group = 'LSP: ', mode = { 'n' } },
