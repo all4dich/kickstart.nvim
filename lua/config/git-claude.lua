@@ -1,94 +1,98 @@
 -- ~/.config/nvim/lua/config/git-claude.lua
+--
+-- AI commit messages from Claude Code, using only your Claude subscription (claude.ai
+-- login). API keys are never used, not even as a fallback: see the three steps below.
+-- Works like the Copilot commands in git-commit.lua, which does the git side.
 
-local function generate_commit_message()
-  -- Check there are staged changes
-  local staged_files = vim.fn.system("git diff --cached --name-only"):gsub("%s+$", "")
-  if vim.v.shell_error ~= 0 then
-    vim.notify("Not a git repo?", vim.log.levels.ERROR)
-    return nil
+local git_commit = require("config.git-commit")
+
+-- 1. `claude -p` runs on the subscription login, but these variables replace that login
+-- without asking, so Claude doesn't get them.
+local API_CREDENTIALS = {
+  "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
+  "ANTHROPIC_PROFILE", "ANTHROPIC_IDENTITY_TOKEN", "ANTHROPIC_IDENTITY_TOKEN_FILE", "ANTHROPIC_FEDERATION_RULE_ID",
+}
+
+local function subscription_env()
+  local env = vim.fn.environ()
+  for _, name in ipairs(API_CREDENTIALS) do
+    env[name] = nil
   end
-  if staged_files == "" then
-    vim.notify("Nothing staged. Run `:Git add -A` or stage hunks first.", vim.log.levels.WARN)
-    return nil
-  end
-
-  vim.notify("Asking Claude for a commit message...", vim.log.levels.INFO)
-
-  local prompt = [[
-Write a conventional-commit message for the following staged diff.
-
-Rules:
-- First line: <type>(<scope>): <summary>  (max 72 chars, imperative mood, no trailing period)
-- Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
-- If the change is non-trivial, add a blank line then a body (wrap at 72 cols) explaining WHY.
-- Output ONLY the commit message. No preamble, no code fences, no explanation.
-
-Diff:
-]]
-
-  local diff = vim.fn.system("git diff --cached")
-  local full_prompt = prompt .. diff
-
-  -- Call claude in headless mode. Use a tempfile to avoid shell-escaping the whole diff.
-  local tmp = vim.fn.tempname()
-  local f = io.open(tmp, "w")
-  if not f then
-    vim.notify("Couldn't create tempfile", vim.log.levels.ERROR)
-    return nil
-  end
-  f:write(full_prompt)
-  f:close()
-
-  local cmd = string.format("claude -p < %s", vim.fn.shellescape(tmp))
-  local msg = vim.fn.system(cmd)
-  os.remove(tmp)
-
-  if vim.v.shell_error ~= 0 then
-    vim.notify("claude failed:\n" .. msg, vim.log.levels.ERROR)
-    return nil
-  end
-
-  -- Trim whitespace and strip any stray code fences Claude might add
-  msg = msg:gsub("^%s+", ""):gsub("%s+$", "")
-  msg = msg:gsub("^```%w*\n", ""):gsub("\n```$", "")
-  return msg
+  return env
 end
+
+-- 2. Before each request, `claude auth status` must show a subscription login.
+-- Returns what is wrong, or nil if it does.
+local function login_problem(result)
+  local ok, status = pcall(vim.json.decode, result.stdout or "")
+  if not ok or type(status) ~= "table" then
+    return "`claude auth status` failed. Try `claude update`.\n" .. vim.trim(result.stderr or "")
+  end
+  if not status.loggedIn then
+    return "Not logged in. Run `claude auth login` in a terminal and choose your Claude subscription."
+  end
+  -- oauth_token is a subscription token if it comes from `claude setup-token`, which goes in
+  -- CLAUDE_CODE_OAUTH_TOKEN. Other tokens are reported the same way, so don't trust those.
+  local setup_token = status.authMethod == "oauth_token" and vim.env.CLAUDE_CODE_OAUTH_TOKEN
+  if status.apiKeySource then
+    return ("Claude Code has an API key from `%s`, so nothing was sent. Remove it from your Claude settings, "):format(status.apiKeySource)
+      .. "or run `claude auth logout` and then `claude auth login` with your Claude subscription."
+  end
+  if status.authMethod ~= "claude.ai" and not setup_token then
+    return ("Claude Code uses `%s` instead of your Claude subscription, so nothing was sent. "):format(status.authMethod or "?")
+      .. "Run `claude auth login` and choose your subscription."
+  end
+end
+
+local claude = {
+  name = "Claude",
+  command = function(on_ready)
+    local env = subscription_env()
+    local started, err = pcall(vim.system, { "claude", "auth", "status" }, { text = true, timeout = 15000, env = env, clear_env = true },
+      vim.schedule_wrap(function(result)
+        local problem = login_problem(result)
+        if problem then
+          vim.notify(problem, vim.log.levels.ERROR)
+          return
+        end
+        -- 3. `--setting-sources ""` skips settings files. A repo's .claude/settings.json can
+        -- hold an API key that `claude -p` uses and `claude auth status` doesn't show.
+        --
+        -- Claude only has to turn text into text: no tools, and none of the hooks, MCP
+        -- servers, plugins or CLAUDE.md that slow it down. Don't use `--bare` for that,
+        -- because it ignores the subscription login.
+        on_ready({
+          "claude", "-p", "--setting-sources", "", "--safe-mode", "--tools", "", "--no-session-persistence", "--effort", "low",
+          "--system-prompt", "You write git commit messages. Reply with the commit message only.",
+        }, env)
+      end))
+    if not started then
+      vim.notify("Could not run claude:\n" .. err, vim.log.levels.ERROR)
+    end
+  end,
+}
 
 -- :ClaudeCommit  → generate message, open fugitive's commit buffer pre-filled
 vim.api.nvim_create_user_command("ClaudeCommit", function()
-
-  local msg = generate_commit_message()
-  if not msg then return end
-
-  -- Use git commit directly with -m (multiline-safe via tempfile)
-  local tmp = vim.fn.tempname()
-  local f = io.open(tmp, "w")
-  f:write(msg)
-  f:close()
-
-    -- Force a bottom horizontal split for the commit buffer
-  -- Open fugitive's commit buffer with the message as a template so you can review/edit.
-  -- -e = edit, -F = read message from file
-  vim.cmd("botright Git commit -e -F " .. vim.fn.shellescape(tmp))
-
-  -- Clean up after nvim exits (fugitive reads the file synchronously so this is safe)
-  vim.defer_fn(function() os.remove(tmp) end, 5000)
+  git_commit.commit(true, claude)
 end, { desc = "Generate commit message with Claude and open commit buffer" })
 
 -- :ClaudeCommitNow → same, but commit immediately without the edit buffer
 vim.api.nvim_create_user_command("ClaudeCommitNow", function()
-  local msg = generate_commit_message()
-  if not msg then return end
-
-  local tmp = vim.fn.tempname()
-  local f = io.open(tmp, "w")
-  f:write(msg)
-  f:close()
-
-  vim.cmd("Git commit -F " .. vim.fn.shellescape(tmp))
-  os.remove(tmp)
+  git_commit.commit(false, claude)
 end, { desc = "Generate commit message with Claude and commit immediately" })
 
--- Keymaps
-vim.keymap.set("n", "<leader>gm", "<cmd>ClaudeCommit<cr>",    { desc = "Claude: commit (review)" })
-vim.keymap.set("n", "<leader>gM", "<cmd>ClaudeCommitNow<cr>", { desc = "Claude: commit (auto)" })
+-- <leader>gc in a commit buffer → generate the message in place
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "gitcommit",
+  group = vim.api.nvim_create_augroup("GitCommitMessageClaude", {}),
+  callback = function(args)
+    vim.keymap.set("n", "<leader>gc", function()
+      git_commit.insert_commit_message(args.buf, claude)
+    end, { buffer = args.buf, desc = "Claude: generate commit message" })
+  end,
+})
+
+-- Keymaps. <leader>gm/gM stay with Copilot.
+vim.keymap.set("n", "<leader>gc", "<cmd>ClaudeCommit<cr>",    { desc = "Claude: commit (review)" })
+vim.keymap.set("n", "<leader>gC", "<cmd>ClaudeCommitNow<cr>", { desc = "Claude: commit (auto)" })

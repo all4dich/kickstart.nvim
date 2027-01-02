@@ -328,20 +328,42 @@ These keys follow the Spacemacs `SPC g` layout where it has an equivalent.
 
 | Key | Action |
 |-----|--------|
-| `<leader>gs` | Git status ([fugitive](https://github.com/tpope/vim-fugitive)); press `g?` inside for its mappings |
+| `<leader>gs` | Git status ([Neogit](https://github.com/NeogitOrg/neogit)); press `?` inside for its menus |
+| `<leader>g0l` | Repo log, searchable; `<Enter>` shows the commit in Diffview |
+| `<leader>g0L` | Log of the current branch (Neogit); for all branches, `<leader>gs` then `l` `b` |
 | `<leader>gb` | Blame the whole file |
 | `<leader>gS` / `<leader>gU` | Stage / unstage the current file |
 | `<leader>gfd` | Diff the current file against the index |
-| `<leader>gfl` / `<leader>g0l` | File log / repo log; `<Enter>` shows the commit in Diffview |
+| `<leader>gfl` | File log; `<Enter>` shows the commit in Diffview |
 | `<leader>gt` | File history in Diffview |
 | `<leader>gr` | Resolve merge conflicts in Diffview |
 | `<leader>gB` | Branches; `<Enter>` checks out |
 | `<leader>gz` | Stashes; `<Enter>` applies |
-| `<leader>gF` / `<leader>gP` | Pull / push |
+| `<leader>gF` / `<leader>gP` | Pull / push menu (Neogit) |
 | `<leader>gp` / `<leader>gi` | GitHub pull requests / issues (needs the [`gh`](https://cli.github.com/) CLI, signed in) |
 | `<leader>gll` / `<leader>glL` | Open / copy a link to the current line or selection |
 | `<leader>glp` / `<leader>glP` | Open / copy a permalink |
 | `<leader>gm` / `<leader>gM` | AI commit message: review first / commit immediately |
+| `<leader>gc` / `<leader>gC` | The same with Claude Code on your Claude subscription, instead of Copilot |
+
+In the Neogit log, these keys open a menu that acts on the commit under the cursor:
+`r` rebase, `m` merge, `A` cherry-pick, `v` revert, `X` reset, `b` branch, `t` tag.
+The log refreshes itself after changes made in Neogit; `<C-r>` refreshes it by hand.
+In the Neogit status, `c` then `m` writes an AI message for the staged changes and lets you
+review it; `c` then `M` commits with it immediately. `g` and `G` do the same with Claude.
+In an open commit message buffer, `<leader>gm` (normal mode) replaces the message with an AI one
+instead of starting a new commit; `u` undoes it. `<leader>gc` does the same with Claude.
+For a squash (rebase or `merge --squash`) it replaces all the original messages with one that
+describes the combined change. For an amend or reword with nothing staged, it describes the whole commit.
+AI messages are written in the background, so you can keep working while the AI answers. If you
+edited the commit message in the meantime, yours stays and the AI one goes to register `m` (`"mp`
+pastes it). If the staged changes are different by then, nothing is committed without your review.
+Lock files are sent to the AI by name only.
+Claude messages need the `claude` CLI, logged in with `claude auth login`. API keys in the
+environment are ignored, and nothing is sent if the subscription login isn't the one in use.
+In the interactive rebase editor, `<C-c><C-c>` applies the plan and `<C-c><C-k>` aborts it.
+
+Blame and the single-file commands use [fugitive](https://github.com/tpope/vim-fugitive).
 
 
 
